@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Planteria Nganjuk - Monitoring Agronomis & Sales</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f7f0;
+            margin: 0;
+            padding: 20px;
+            color: #1e3a2f;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #2e7d32, #1b5e20);
+            color: white;
+            padding: 20px 24px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+        }
+        .header p {
+            margin: 8px 0 0;
+            opacity: 0.9;
+        }
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            background: #e8f5e9;
+            border-bottom: 2px solid #c8e6c9;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 14px 12px;
+            background: none;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #2e7d32;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #1b5e20;
+            border-bottom: 3px solid #4caf50;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        .card {
+            background: #fefefe;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border: 1px solid #e0e0e0;
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #1b5e20;
+            border-left: 4px solid #4caf50;
+            padding-left: 12px;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        input, select, textarea {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 16px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        button {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button.danger {
+            background: #d32f2f;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: #e8f5e9;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: #e8f5e9;
+            border-radius: 20px;
+            padding: 12px;
+            text-align: center;
+        }
+        @media (max-width: 600px) {
+            .tabs {
+                flex-direction: column;
+            }
+            table, thead, tbody, th, td, tr {
+                display: block;
+            }
+            th {
+                display: none;
+            }
+            td {
+                display: flex;
+                justify-content: space-between;
+                border: none;
+                border-bottom: 1px solid #ddd;
+            }
+        }
+        .footer {
+            text-align: center;
+            font-size: 11px;
+            padding: 16px;
+            color: #777;
+            background: #f9f9f9;
+        }
+        .sync-status {
+            background: #e3f2fd;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .sync-connected {
+            color: #2e7d32;
+        }
+        .sync-disconnected {
+            color: #d32f2f;
+        }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🌿 Planteria.id – Nganjuk</h1>
+        <p>Monitoring Agronomis & Sales Canvasing</p>
+    </div>
+
+    <!-- Sync Status Bar -->
+    <div id="syncStatus" class="sync-status">
+        🔄 Memeriksa koneksi...
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+        <button class="tab-btn" data-tab="agro">🌱 Agronomis Harian</button>
+        <button class="tab-btn" data-tab="sales">🛒 Sales Harian</button>
+        <button class="tab-btn" data-tab="toko">🏪 Database Toko</button>
+        <button class="tab-btn" data-tab="petani">👨‍🌾 Database Petani</button>
+        <button class="tab-btn" data-tab="checklist">📌 Checklist</button>
+        <button class="tab-btn" data-tab="setting">⚙️ Setting</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="tab-content active">
+        <div class="stats" id="statsContainer"></div>
+        <div class="card">
+            <h3>🎯 Target Bulanan</h3>
+            <ul>
+                <li>✅ Agronomis: Efikasi ≥80% | 15 petani dampingan | 3 demplot aktif</li>
+                <li>✅ Sales: 5-10 toko baru/bulan | Omset sesuai target perusahaan</li>
+                <li>✅ Sinergi: 1 pelatihan bersama/bulan</li>
+            </ul>
+        </div>
+        <div class="card">
+            <h3>📈 Rekap Cepat</h3>
+            <div id="rekapCepat">Loading...</div>
+        </div>
+    </div>
+
+    <!-- AGRO -->
+    <div id="agro" class="tab-content">
+        <div class="card">
+            <h3>➕ Tambah Laporan Agronomis Harian</h3>
+            <form id="formAgro">
+                <input type="date" id="agroTgl" required>
+                <input type="text" id="agroLokasi" placeholder="Desa/Kecamatan" required>
+                <input type="text" id="agroPetani" placeholder="Petani Mitra" required>
+                <input type="number" id="agroLuas" placeholder="Luas lahan (m²)">
+                <input type="text" id="agroProduk" placeholder="Produk (TrichoMeta, dll)" value="TrichoMeta">
+                <select id="agroMetode">
+                    <option value="Kocor">Kocor</option>
+                    <option value="Larik">Larik</option>
+                    <option value="Semprot">Semprot</option>
+                </select>
+                <input type="number" id="agroEfikasi" placeholder="Efikasi (%)" min="0" max="100">
+                <textarea id="agroKendala" placeholder="Kendala lapangan"></textarea>
+                <button type="submit">💾 Simpan</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3>📋 Riwayat Agronomis</h3>
+            <div style="overflow-x:auto">
+                <table id="tableAgro">
+                    <thead><tr><th>Tanggal</th><th>Lokasi</th><th>Petani</th><th>Luas</th><th>Produk</th><th>Efikasi</th><th>Kendala</th><th>Aksi</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SALES -->
+    <div id="sales" class="tab-content">
+        <div class="card">
+            <h3>➕ Tambah Kunjungan Toko</h3>
+            <form id="formSales">
+                <input type="date" id="salesTgl" required>
+                <input type="text" id="salesToko" placeholder="Nama Toko" required>
+                <input type="text" id="salesKec" placeholder="Kecamatan" required>
+                <input type="number" id="salesTricho" placeholder="TrichoMeta terjual (unit)" value="0">
+                <input type="number" id="salesPupuk" placeholder="Pupuk hayati terjual" value="0">
+                <input type="text" id="salesMinat" placeholder="Minat (Y/T)" maxlength="1">
+                <input type="text" id="salesFollow" placeholder="Follow Up (tanggal)">
+                <button type="submit">💾 Simpan</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3>📋 Riwayat Sales</h3>
+            <div style="overflow-x:auto">
+                <table id="tableSales">
+                    <thead><tr><th>Tgl</th><th>Toko</th><th>Kec</th><th>Tricho</th><th>Pupuk</th><th>Minat</th><th>Follow Up</th><th>Aksi</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATABASE TOKO -->
+    <div id="toko" class="tab-content">
+        <div class="card">
+            <h3>🏪 Tambah / Edit Toko</h3>
+            <form id="formToko">
+                <input type="text" id="tokoNama" placeholder="Nama Toko" required>
+                <input type="text" id="tokoKec" placeholder="Kecamatan" required>
+                <input type="text" id="tokoAlamat" placeholder="Alamat">
+                <input type="text" id="tokoKontak" placeholder="Kontak HP">
+                <select id="tokoStatus">
+                    <option value="Mitra">Mitra</option>
+                    <option value="Non">Non Mitra</option>
+                </select>
+                <button type="submit">➕ Tambah</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3>📋 Daftar Toko</h3>
+            <table id="tableToko">
+                <thead><tr><th>Nama</th><th>Kecamatan</th><th>Alamat</th><th>Kontak</th><th>Status</th><th>Aksi</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- PETANI -->
+    <div id="petani" class="tab-content">
+        <div class="card">
+            <h3>👨‍🌾 Tambah Petani Mitra</h3>
+            <form id="formPetani">
+                <input type="text" id="petaniNama" placeholder="Nama Petani" required>
+                <input type="text" id="petaniDesa" placeholder="Desa" required>
+                <input type="text" id="petaniKec" placeholder="Kecamatan">
+                <input type="number" id="petaniLuas" placeholder="Luas lahan (m²)">
+                <input type="text" id="petaniProduk" placeholder="Produk dipakai">
+                <select id="petaniAmbassador">
+                    <option value="Tidak">Brand Ambassador? Tidak</option>
+                    <option value="Ya">Brand Ambassador? Ya</option>
+                </select>
+                <button type="submit">💾 Simpan Petani</button>
+            </form>
+        </div>
+        <div class="card">
+            <h3>📋 Daftar Petani</h3>
+            <table id="tablePetani">
+                <thead><tr><th>Nama</th><th>Desa</th><th>Kec</th><th>Luas</th><th>Produk</th><th>Ambassador</th><th>Aksi</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div id="checklist" class="tab-content">
+        <div class="card">
+            <h3>✅ Checklist Harian & Mingguan</h3>
+            <div id="checklistContent">Memuat checklist...</div>
+            <button id="exportDataBtn" style="background:#1565c0; margin-top:10px;">📥 Export Data (JSON)</button>
+            <button id="resetDataBtn" class="danger" style="margin-top:10px;">⚠️ Reset Semua Data (Hati-hati)</button>
+        </div>
+    </div>
+
+    <!-- SETTING -->
+    <div id="setting" class="tab-content">
+        <div class="card">
+            <h3>⚙️ Koneksi Google Sheets</h3>
+            <p>Masukkan URL Web App Google Apps Script Anda untuk menyinkronkan data ke Google Sheets.</p>
+            <form id="formSetting">
+                <input type="text" id="webAppUrl" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%">
+                <button type="submit" id="saveWebAppUrl">💾 Simpan URL Web App</button>
+            </form>
+            <div id="connectionStatus" style="margin-top:16px; padding:12px; background:#f5f5f5; border-radius:12px;"></div>
+            <hr>
+            <h3>📖 Panduan</h3>
+            <ol style="font-size:13px">
+                <li>Buka Google Sheets Anda</li>
+                <li>Extensions → Apps Script</li>
+                <li>Buat Web App dan deploy (Execute as: Me, Access: Anyone)</li>
+                <li>Copy URL Web App</li>
+                <li>Tempelkan di atas lalu Simpan</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="footer">
+        Data tersimpan di browser (LocalStorage) + bisa sinkron ke Google Sheets.<br>
+        Planteria.id - Monitoring Nganjuk
+    </div>
+</div>
+
+<script>
+    // ====================== DATA STORAGE ======================
+    let dataAgro = JSON.parse(localStorage.getItem('planteria_agro')) || [];
+    let dataSales = JSON.parse(localStorage.getItem('planteria_sales')) || [];
+    let dataToko = JSON.parse(localStorage.getItem('planteria_toko')) || [];
+    let dataPetani = JSON.parse(localStorage.getItem('planteria_petani')) || [];
+    let webAppUrl = localStorage.getItem('planteria_webapp_url') || '';
+
+    function saveAll() {
+        localStorage.setItem('planteria_agro', JSON.stringify(dataAgro));
+        localStorage.setItem('planteria_sales', JSON.stringify(dataSales));
+        localStorage.setItem('planteria_toko', JSON.stringify(dataToko));
+        localStorage.setItem('planteria_petani', JSON.stringify(dataPetani));
+        renderAll();
+        updateSyncStatus();
+    }
+
+    async function syncToGoogleSheets(sheetName, values) {
+        if (!webAppUrl) return false;
+        try {
+            const response = await fetch(webAppUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sheet: sheetName, values: values })
+            });
+            return true;
+        } catch(e) {
+            console.error('Sync error:', e);
+            return false;
+        }
+    }
+
+    async function updateSyncStatus() {
+        const statusDiv = document.getElementById('syncStatus');
+        if (webAppUrl) {
+            statusDiv.innerHTML = '✅ Tersinkron ke Google Sheets <span style="font-size:10px">(data dikirim saat simpan)</span>';
+            statusDiv.style.background = '#e8f5e9';
+        } else {
+            statusDiv.innerHTML = '⚠️ Belum terhubung ke Google Sheets. Buka tab Setting untuk konfigurasi.';
+            statusDiv.style.background = '#fff3e0';
+        }
+    }
+
+    function renderAll() {
+        renderAgroTable();
+        renderSalesTable();
+        renderTokoTable();
+        renderPetaniTable();
+        renderDashboardStats();
+        renderChecklist();
+        loadWebAppUrlToForm();
+    }
+
+    function renderAgroTable() {
+        const tbody = document.querySelector('#tableAgro tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        dataAgro.slice().reverse().forEach((item, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = item.tgl || '';
+            row.insertCell(1).innerText = item.lokasi || '';
+            row.insertCell(2).innerText = item.petani || '';
+            row.insertCell(3).innerText = item.luas || '';
+            row.insertCell(4).innerText = item.produk || '';
+            row.insertCell(5).innerText = (item.efikasi ? item.efikasi+'%' : '-');
+            row.insertCell(6).innerText = item.kendala || '-';
+            const delCell = row.insertCell(7);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = 'Hapus';
+            delBtn.style.background = '#d32f2f';
+            delBtn.style.padding = '4px 8px';
+            delBtn.onclick = () => { dataAgro.splice(dataAgro.length-1-idx,1); saveAll(); };
+            delCell.appendChild(delBtn);
+        });
+    }
+
+    function renderSalesTable() {
+        const tbody = document.querySelector('#tableSales tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        dataSales.slice().reverse().forEach((item, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = item.tgl;
+            row.insertCell(1).innerText = item.toko;
+            row.insertCell(2).innerText = item.kec;
+            row.insertCell(3).innerText = item.tricho || 0;
+            row.insertCell(4).innerText = item.pupuk || 0;
+            row.insertCell(5).innerText = item.minat || '';
+            row.insertCell(6).innerText = item.followup || '';
+            const delCell = row.insertCell(7);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = 'Hapus';
+            delBtn.style.background = '#d32f2f';
+            delBtn.onclick = () => { dataSales.splice(dataSales.length-1-idx,1); saveAll(); };
+            delCell.appendChild(delBtn);
+        });
+    }
+
+    function renderTokoTable() {
+        const tbody = document.querySelector('#tableToko tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        dataToko.forEach((item, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = item.nama;
+            row.insertCell(1).innerText = item.kec;
+            row.insertCell(2).innerText = item.alamat || '-';
+            row.insertCell(3).innerText = item.kontak || '-';
+            row.insertCell(4).innerText = item.status;
+            const delCell = row.insertCell(5);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = 'Hapus';
+            delBtn.style.background = '#d32f2f';
+            delBtn.onclick = () => { dataToko.splice(idx,1); saveAll(); };
+            delCell.appendChild(delBtn);
+        });
+    }
+
+    function renderPetaniTable() {
+        const tbody = document.querySelector('#tablePetani tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        dataPetani.forEach((item, idx) => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = item.nama;
+            row.insertCell(1).innerText = item.desa;
+            row.insertCell(2).innerText = item.kec;
+            row.insertCell(3).innerText = item.luas || '';
+            row.insertCell(4).innerText = item.produk || '';
+            row.insertCell(5).innerText = item.ambassador;
+            const delCell = row.insertCell(6);
+            const delBtn = document.createElement('button');
+            delBtn.innerText = 'Hapus';
+            delBtn.onclick = () => { dataPetani.splice(idx,1); saveAll(); };
+            delCell.appendChild(delBtn);
+        });
+    }
+
+    function renderDashboardStats() {
+        const totalPetani = dataPetani.length;
+        const totalToko = dataToko.length;
+        const totalKunjungan = dataSales.length;
+        const avgEfikasi = dataAgro.length ? (dataAgro.reduce((a,b)=> a + (Number(b.efikasi)||0),0)/dataAgro.length).toFixed(1) : 0;
+        const statsDiv = document.getElementById('statsContainer');
+        if(statsDiv) {
+            statsDiv.innerHTML = `
+                <div class="stat-box">👥 Petani Mitra: ${totalPetani}</div>
+                <div class="stat-box">🏪 Toko Mitra: ${dataToko.filter(t=>t.status==='Mitra').length}</div>
+                <div class="stat-box">📦 Kunjungan Sales: ${totalKunjungan}</div>
+                <div class="stat-box">🌱 Laporan Agronomis: ${dataAgro.length}</div>
+                <div class="stat-box">📊 Rata-rata Efikasi: ${avgEfikasi}%</div>
+            `;
+        }
+        const rekap = document.getElementById('rekapCepat');
+        if(rekap) {
+            rekap.innerHTML = `<p>✅ Target toko baru/bulan: 5-10 → Saat ini total toko = ${totalToko}</p>
+                               <p>✅ Petani dampingan target 15 → Saat ini = ${totalPetani}</p>
+                               <p>✅ Efikasi target ≥80% → Rata-rata = ${avgEfikasi}%</p>`;
+        }
+    }
+
+    function renderChecklist() {
+        const container = document.getElementById('checklistContent');
+        if(!container) return;
+        const today = new Date().toISOString().slice(0,10);
+        container.innerHTML = `
+            <ul style="list-style-type:none; padding-left:0">
+                <li>☐ Agronomis: survei lahan hari ini (${today})</li>
+                <li>☐ Sales: kunjungi minimal 3 toko hari ini</li>
+                <li>☐ Laporkan efikasi mingguan minimal 80%</li>
+                <li>☐ Update database toko & petani jika ada baru</li>
+                <li>☐ Koordinasi hasil demplot ke tim sales (setiap minggu)</li>
+            </ul>
+            <p>📌 Gunakan form di tab masing-masing untuk mengisi data harian.</p>
+        `;
+    }
+
+    function loadWebAppUrlToForm() {
+        const urlInput = document.getElementById('webAppUrl');
+        if(urlInput && webAppUrl) {
+            urlInput.value = webAppUrl;
+        }
+        const connDiv = document.getElementById('connectionStatus');
+        if(connDiv) {
+            if(webAppUrl) {
+                connDiv.innerHTML = `✅ URL Web App tersimpan: <br><code style="font-size:11px">${webAppUrl.substring(0,80)}...</code>`;
+            } else {
+                connDiv.innerHTML = `❌ Belum ada URL Web App. Silakan masukkan URL dari Google Apps Script.`;
+            }
+        }
+    }
+
+    // Forms
+    document.getElementById('formAgro')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newData = {
+            tgl: document.getElementById('agroTgl').value,
+            lokasi: document.getElementById('agroLokasi').value,
+            petani: document.getElementById('agroPetani').value,
+            luas: document.getElementById('agroLuas').value,
+            produk: document.getElementById('agroProduk').value,
+            metode: document.getElementById('agroMetode').value,
+            efikasi: document.getElementById('agroEfikasi').value,
+            kendala: document.getElementById('agroKendala').value,
+        };
+        dataAgro.push(newData);
+        await syncToGoogleSheets('Agronomis_Harian', Object.values(newData));
+        saveAll();
+        e.target.reset();
+    });
+
+    document.getElementById('formSales')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newData = {
+            tgl: document.getElementById('salesTgl').value,
+            toko: document.getElementById('salesToko').value,
+            kec: document.getElementById('salesKec').value,
+            tricho: document.getElementById('salesTricho').value,
+            pupuk: document.getElementById('salesPupuk').value,
+            minat: document.getElementById('salesMinat').value,
+            followup: document.getElementById('salesFollow').value,
+        };
+        dataSales.push(newData);
+        await syncToGoogleSheets('Sales_Harian', Object.values(newData));
+        saveAll();
+        e.target.reset();
+    });
+
+    document.getElementById('formToko')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newData = {
+            nama: document.getElementById('tokoNama').value,
+            kec: document.getElementById('tokoKec').value,
+            alamat: document.getElementById('tokoAlamat').value,
+            kontak: document.getElementById('tokoKontak').value,
+            status: document.getElementById('tokoStatus').value,
+        };
+        dataToko.push(newData);
+        await syncToGoogleSheets('Database_Toko', Object.values(newData));
+        saveAll();
+        e.target.reset();
+    });
+
+    document.getElementById('formPetani')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newData = {
+            nama: document.getElementById('petaniNama').value,
+            desa: document.getElementById('petaniDesa').value,
+            kec: document.getElementById('petaniKec').value,
+            luas: document.getElementById('petaniLuas').value,
+            produk: document.getElementById('petaniProduk').value,
+            ambassador: document.getElementById('petaniAmbassador').value,
+        };
+        dataPetani.push(newData);
+        await syncToGoogleSheets('Database_Petani', Object.values(newData));
+        saveAll();
+        e.target.reset();
+    });
+
+    document.getElementById('formSetting')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newUrl = document.getElementById('webAppUrl').value;
+        webAppUrl = newUrl;
+        localStorage.setItem('planteria_webapp_url', webAppUrl);
+        loadWebAppUrlToForm();
+        updateSyncStatus();
+        alert('URL Web App disimpan! Data berikutnya akan disinkronkan ke Google Sheets.');
+    });
+
+    document.getElementById('exportDataBtn')?.addEventListener('click', () => {
+        const allData = {
+            agro: dataAgro,
+            sales: dataSales,
+            toko: dataToko,
+            petani: dataPetani,
+            exportDate: new Date().toISOString()
+        };
+        const dataStr = JSON.stringify(allData, null, 2);
+        const blob = new Blob([dataStr], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `planteria_data_${new Date().toISOString().slice(0,19)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('resetDataBtn')?.addEventListener('click', () => {
+        if(confirm('Reset semua data? Tidak bisa dikembalikan!')) {
+            localStorage.clear();
+            location.reload();
+        }
+    });
+
+    // Tab switching
+    const tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            tabs.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    renderAll();
+</script>
+</body>
+</html>
